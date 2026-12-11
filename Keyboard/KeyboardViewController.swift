@@ -23,7 +23,7 @@ final class KeyboardViewController: UIInputViewController {
     private var symbols = false
     private var symbolPage = 1
     private var katakana = false
-    private var jaFlick = false
+    private var jaKanaBoard = false        // true = 50音 kana keyboard, false = romaji
 
     // Japanese composition
     private var jaKana: [UInt16] = []       // kana already converted (may also hold 、。ー)
@@ -35,11 +35,6 @@ final class KeyboardViewController: UIInputViewController {
     private var dictLoading = true
     private var learned: [String: String] = [:]
     private var learnedOrder: [String] = []
-
-    // Multi-tap on the kana keyboard
-    private var lastTapKey: String?
-    private var lastTapIndex = 0
-    private var lastTapTime = Date.distantPast
 
     // Myanmar prefix signs (ေ / ြ) typed before their consonant
     private var myPrefix = ""
@@ -62,7 +57,7 @@ final class KeyboardViewController: UIInputViewController {
         view.backgroundColor = Theme.background
 
         lang = Lang(rawValue: defaults.object(forKey: "lang") as? Int ?? Lang.japanese.rawValue) ?? .japanese
-        jaFlick = defaults.bool(forKey: "jaFlick")
+        jaKanaBoard = defaults.object(forKey: "jaKanaBoard") as? Bool ?? true
         loadLearned()
 
         candidateBar.backgroundColor = Theme.bar
@@ -122,7 +117,7 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: building the keyboard
 
-    private var flickLayout: Bool { lang == .japanese && jaFlick && !symbols }
+    private var kanaLayout: Bool { lang == .japanese && jaKanaBoard && !symbols }
 
     private func currentRows() -> [[String]] {
         var rows: [[String]]
@@ -132,7 +127,7 @@ final class KeyboardViewController: UIInputViewController {
         } else {
             switch lang {
             case .myanmar: rows = shift != .off ? Layouts.myanmar2 : Layouts.myanmar1
-            case .japanese: rows = jaFlick ? Layouts.flick : Layouts.japaneseRomaji
+            case .japanese: rows = jaKanaBoard ? Layouts.gojuon : Layouts.japaneseRomaji
             case .english: rows = Layouts.english
             }
         }
@@ -148,12 +143,12 @@ final class KeyboardViewController: UIInputViewController {
     private func build() {
         let rows = currentRows().map { row in
             row.map { key -> (view: UIView, weight: CGFloat) in
-                (view: makeKey(key) as UIView, weight: flickLayout ? 2 : Layouts.weight(key))
+                (view: makeKey(key) as UIView, weight: Layouts.weight(key))
             }
         }
         keysView.setRows(rows)
         candidateBar.isHidden = lang != .japanese
-        heightConstraint?.constant = lang == .japanese ? 270 : 226
+        heightConstraint?.constant = kanaLayout ? 300 : (lang == .japanese ? 270 : 226)
         kanaToggle.label.text = katakana ? "ア" : "あ"
         kanaToggle.normalColor = katakana ? Theme.active : Theme.special
         view.setNeedsLayout()
@@ -162,35 +157,23 @@ final class KeyboardViewController: UIInputViewController {
 
     private func makeKey(_ key: String) -> KeyView {
         let special = Layouts.isSpecial(key)
-        let group = flickLayout ? Layouts.flickGroup(key) : nil
+        let isKana = kanaLayout && !special
         var size: CGFloat = special ? 15 : 22
         if ["SHIFT", "DEL", "ENTER", "GLOBE"].contains(key) { size = 20 }
         if key == "SPACE" { size = 14 }
-        if group != nil { size = 24 }
+        if isKana { size = 21 }
 
         let kv = KeyView(text: label(key), fontSize: size, bold: special)
         kv.accessibilityIdentifier = key
         let active = key == "SHIFT" && shift != .off
         kv.normalColor = active ? Theme.active : (special && key != "SPACE" ? Theme.special : Theme.key)
 
-        if let group = group {
-            kv.onMove = { [weak kv] off in
-                let d = Self.direction(off)
-                kv?.label.text = group[d].isEmpty ? group[0] : group[d]
-            }
-            kv.onEnd = { [weak self, weak kv] off, _ in
-                guard let self = self else { return }
-                kv?.label.text = self.label(key)
-                let d = Self.direction(off)
+        if isKana {
+            kv.onEnd = { [weak self] _, inside in
+                guard let self = self, inside else { return }
                 self.click()
-                if d == 0 {
-                    self.onKanaTap(key, group)
-                } else if !group[d].isEmpty {
-                    self.lastTapKey = nil
-                    self.typeKana(group[d])
-                }
+                self.typeKana(key)
             }
-            kv.onCancel = { [weak self, weak kv] in kv?.label.text = self?.label(key) }
         } else if key == "DEL" {
             kv.onBegin = { [weak self] in
                 guard let self = self else { return }
@@ -218,13 +201,6 @@ final class KeyboardViewController: UIInputViewController {
         return kv
     }
 
-    /// 0 = tap, 1 = left, 2 = up, 3 = right, 4 = down.
-    private static func direction(_ off: CGSize) -> Int {
-        if off.width * off.width + off.height * off.height < 22 * 22 { return 0 }
-        if abs(off.width) > abs(off.height) { return off.width < 0 ? 1 : 3 }
-        return off.height < 0 ? 2 : 4
-    }
-
     private func label(_ key: String) -> String {
         switch key {
         case "SHIFT":
@@ -242,9 +218,8 @@ final class KeyboardViewController: UIInputViewController {
             }
         case "GLOBE": return "🌐"
         case "ENTER": return "⏎"
-        case "JAMODE": return jaFlick ? "ABC" : "かな"
+        case "JAMODE": return jaKanaBoard ? "ABC" : "かな"
         case "MOD": return "゛゜小"
-        case "PUNCT": return "。?!"
         case "SPACE":
             switch lang {
             case .myanmar: return "မြန်မာ"
@@ -278,7 +253,7 @@ final class KeyboardViewController: UIInputViewController {
             hint.font = .systemFont(ofSize: 14)
             hint.text = dictLoading ? "辞書を準備中…"
                 : converter == nil ? "Kanji dictionary not found"
-                : jaFlick ? "タップ: あ   フリック: ←い ↑う →え ↓お"
+                : jaKanaBoard ? "ひらがなをタップ → 漢字候補  (゛゜小 = が・ぱ・っ)"
                 : "ローマ字で入力 (romaji → かな → 漢字)"
             hint.sizeToFit()
             hint.frame = CGRect(x: 10, y: 0, width: hint.bounds.width, height: h)
@@ -343,7 +318,6 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: keys
 
     private func onKey(_ key: String) {
-        lastTapKey = nil
         switch key {
         case "SHIFT": onShift()
         case "SYM": commitPending(); symbols = true; symbolPage = 1; build()
@@ -354,8 +328,8 @@ final class KeyboardViewController: UIInputViewController {
         case "ENTER": onEnter()
         case "JAMODE":
             commitPending()
-            jaFlick.toggle()
-            defaults.set(jaFlick, forKey: "jaFlick")
+            jaKanaBoard.toggle()
+            defaults.set(jaKanaBoard, forKey: "jaKanaBoard")
             build()
         case "MOD": modifyLastKana()
         default: type(key)
@@ -538,33 +512,13 @@ final class KeyboardViewController: UIInputViewController {
 
     private func kanaForDisplay(_ s: String) -> String { katakana ? Romaji.toKatakana(s) : s }
 
-    // Kana keyboard
+    // 50音 kana keyboard
     private func typeKana(_ kana: String) {
         if selected >= 0 { commitCandidate(selected) }
         flushTail()
         jaKana.append(contentsOf: kana.utf16)
         jaDoubleN = false
         refreshJa()
-    }
-
-    /// Tapping the same key again quickly cycles あ → い → う → え → お.
-    private func onKanaTap(_ key: String, _ group: [String]) {
-        let now = Date()
-        let again = key == lastTapKey && now.timeIntervalSince(lastTapTime) < 0.9
-            && selected < 0 && jaTail.isEmpty && !jaKana.isEmpty
-            && String(decoding: [jaKana[jaKana.count - 1]], as: UTF16.self) == group[lastTapIndex]
-        if again {
-            var next = lastTapIndex
-            repeat { next = (next + 1) % group.count } while group[next].isEmpty
-            jaKana[jaKana.count - 1] = group[next].utf16.first!
-            lastTapIndex = next
-            refreshJa()
-        } else {
-            typeKana(group[0])
-            lastTapIndex = 0
-        }
-        lastTapKey = key
-        lastTapTime = now
     }
 
     /// ゛゜小 key: が / ぱ / っ ... for the last kana.

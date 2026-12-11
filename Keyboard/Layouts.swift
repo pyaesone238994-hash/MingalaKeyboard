@@ -31,12 +31,15 @@ enum Layouts {
         ["SYM", "LANG", "JAMODE", "、", "SPACE", "。", "ENTER"],
     ]
 
-    /// 12-key kana keyboard: tap = あ, flick ← い, ↑ う, → え, ↓ お.
-    static let flick: [[String]] = [
-        ["SYM", "あ", "か", "さ", "DEL"],
-        ["JAMODE", "た", "な", "は", "SPACE"],
-        ["ー", "ま", "や", "ら", "、"],
-        ["LANG", "MOD", "わ", "PUNCT", "ENTER"],
+    /// 50音 (gojūon) kana keyboard: every kana has its own key — just tap, no flicking.
+    /// Columns あかさたなはまやらわ, rows あいうえお.
+    static let gojuon: [[String]] = [
+        ["あ", "か", "さ", "た", "な", "は", "ま", "や", "ら", "わ"],
+        ["い", "き", "し", "ち", "に", "ひ", "み", "「", "り", "を"],
+        ["う", "く", "す", "つ", "ぬ", "ふ", "む", "ゆ", "る", "ん"],
+        ["え", "け", "せ", "て", "ね", "へ", "め", "」", "れ", "ー"],
+        ["お", "こ", "そ", "と", "の", "ほ", "も", "よ", "ろ", "？"],
+        ["SYM", "JAMODE", "LANG", "MOD", "SPACE", "、", "。", "DEL", "ENTER"],
     ]
 
     static let digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
@@ -63,26 +66,8 @@ enum Layouts {
     static func weight(_ k: String) -> CGFloat {
         switch k {
         case "SPACE": return 4
-        case "SHIFT", "DEL", "SYM", "ABC", "ENTER", "PAGE": return 1.5
+        case "SHIFT", "DEL", "SYM", "ABC", "ENTER", "PAGE", "JAMODE", "MOD": return 1.5
         default: return 1
-        }
-    }
-
-    /// Flick groups: [tap, left, up, right, down]; "" = nothing in that direction.
-    static func flickGroup(_ key: String) -> [String]? {
-        switch key {
-        case "あ": return ["あ", "い", "う", "え", "お"]
-        case "か": return ["か", "き", "く", "け", "こ"]
-        case "さ": return ["さ", "し", "す", "せ", "そ"]
-        case "た": return ["た", "ち", "つ", "て", "と"]
-        case "な": return ["な", "に", "ぬ", "ね", "の"]
-        case "は": return ["は", "ひ", "ふ", "へ", "ほ"]
-        case "ま": return ["ま", "み", "む", "め", "も"]
-        case "や": return ["や", "「", "ゆ", "」", "よ"]
-        case "ら": return ["ら", "り", "る", "れ", "ろ"]
-        case "わ": return ["わ", "を", "ん", "ー", ""]
-        case "PUNCT": return ["。", "？", "！", "…", ""]
-        default: return nil
         }
     }
 

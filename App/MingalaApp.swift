@@ -27,8 +27,8 @@ struct ContentView: View {
                     TextEditor(text: $text).frame(minHeight: 120)
                 }
                 Section(header: Text("日本語")) {
-                    Text("• かな keyboard: နှိပ် = あ၊ ပွတ်ဆွဲ ← い ↑ う → え ↓ お")
-                    Text("• ゛゜小 = が・ぱ・っ ပြောင်း")
+                    Text("• かな keyboard: ひらがな ၅၀ လုံး အကုန်ပြထားတယ်၊ တိုက်ရိုက်နှိပ်ရုံပဲ")
+                    Text("• ゛゜小 = か→が・は→ば→ぱ・つ→っ・や→ゃ")
                     Text("• ABC / かな ခလုတ် = romaji ⇄ かな keyboard")
                     Text("• romaji: konnichiha → こんにちは")
                     Text("• အပေါ်က bar ထဲက 漢字 ကိုနှိပ်ပြီးရွေး")

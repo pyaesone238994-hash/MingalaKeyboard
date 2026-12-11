@@ -6,7 +6,11 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-14]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,5 +47,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MingalaKeyboard-ipa
+          name: MingalaKeyboard-ipa-${{ matrix.os }}
           path: MingalaKeyboard.ipa

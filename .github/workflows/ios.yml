@@ -1,0 +1,47 @@
+name: Build iOS (unsigned IPA)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Mozc dictionary (Japanese Kanji data)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/google/mozc.git /tmp/mozc
+          cd /tmp/mozc && git sparse-checkout set src/data/dictionary_oss
+
+      - name: Build dict.bin
+        run: |
+          python3 tools/build_dict.py /tmp/mozc/src/data/dictionary_oss Keyboard/Resources/dict.bin 10000
+          cp /tmp/mozc/src/data/dictionary_oss/README.txt Keyboard/Resources/DICTIONARY_LICENSE.txt
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build
+        shell: bash
+        run: |
+          xcodebuild -project MingalaKeyboard.xcodeproj -target MingalaKeyboard \
+            -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SYMROOT="$PWD/build" build > build.log 2>&1 || { grep -E "error:|BUILD FAILED" build.log | head -50; tail -n 60 build.log; exit 1; }
+          test -d build/Release-iphoneos/MingalaKeyboard.app
+
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Release-iphoneos/MingalaKeyboard.app Payload/
+          ls Payload/MingalaKeyboard.app/PlugIns
+          zip -qr MingalaKeyboard.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MingalaKeyboard-ipa
+          path: MingalaKeyboard.ipa

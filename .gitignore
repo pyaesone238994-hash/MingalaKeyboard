@@ -1,0 +1,8 @@
+build/
+Payload/
+*.ipa
+*.xcodeproj/
+Keyboard/Resources/dict.bin
+Keyboard/Resources/DICTIONARY_LICENSE.txt
+App/Info.plist
+Keyboard/Info.plist

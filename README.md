@@ -14,6 +14,11 @@ iPhone keyboard — **日本語** (かな flick · romaji · 漢字変換) · �
 
 Kanji dictionary: Google Mozc open-source dictionary (Viterbi conversion)။ Internet မလိုပါ၊ "Full Access" မလိုပါ။
 
+## IPA download
+
+အသစ်ဆုံး IPA: **Actions → Build iOS (unsigned IPA) → ✅ နောက်ဆုံး run → Artifacts → MingalaKeyboard-ipa-macos-15-intel**
+(GitHub Mac server မရရင် `codemagic.yaml` နဲ့ Codemagic မှာလည်း build လုပ်လို့ရ)
+
 ## Build (GitHub Actions — Mac မလို)
 
 Repository ကို GitHub ပေါ်တင်လိုက်ရင် **Actions → Build iOS (unsigned IPA)** က
